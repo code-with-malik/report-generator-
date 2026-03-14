@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <title>Upload Server Files</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+        :root{
+            --bg:#f4f7fb;
+            --card:#ffffff;
+            --accent:#2463eb;
+            --muted:#6b7280;
+            --success:#16a34a;
+            --danger:#dc2626;
+            --radius:8px;
+        }
+        /* make layout fit the viewport with a small border */
+        *,*::before,*::after{box-sizing:border-box}
+        html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial}
+        /* keep a minimal border around the card (12px) while letting the card use remaining space */
+        body{background:linear-gradient(180deg,#f7fbff 0%,var(--bg) 100%);display:flex;align-items:center;justify-content:center;padding:12px}
+        .card{background:var(--card);max-width:1100px;width:100%;border-radius:var(--radius);box-shadow:0 6px 18px rgba(20,26,40,0.08);padding:20px;max-height:calc(100vh - 24px);overflow:auto}
+        h1{margin:0 0 8px;font-size:20px}
+        p.lead{margin:0 0 20px;color:var(--muted)}
+
+        .form-row{display:flex;gap:16px;flex-wrap:wrap}
+        .file-field{flex:1;min-width:220px}
+        label.field-label{display:block;font-weight:600;margin-bottom:6px}
+
+        /* custom file control */
+        .file-control{display:flex;align-items:center;gap:12px;background:#fbfdff;border:1px solid #e6eefc;padding:10px 12px;border-radius:8px}
+        .file-control .file-name{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%;display:inline-block}
+        .btn-choose{background:transparent;border:1px dashed #d6e4ff;color:var(--accent);padding:6px 10px;border-radius:6px;cursor:pointer}
+        .btn-choose:hover{background:#f1f6ff}
+        input[type=file]{display:none}
+
+        .actions{display:flex;align-items:center;justify-content:space-between;margin-top:18px}
+        .submit-btn{background:var(--accent);color:white;border:none;padding:10px 16px;border-radius:8px;font-weight:600;cursor:pointer}
+        .submit-btn[disabled]{opacity:0.6;cursor:not-allowed}
+
+        .note{font-size:13px;color:var(--muted)}
+        .result{margin-top:18px}
+
+        .spinner{border:3px solid rgba(255,255,255,0.2);border-left-color:rgba(255,255,255,0.9);height:16px;width:16px;border-radius:50%;display:inline-block;vertical-align:middle;animation:spin 1s linear infinite}
+        @keyframes spin{to{transform:rotate(360deg)}}
+
+        .error{color:var(--danger);font-size:13px;margin-top:6px}
+
+        @media (max-width:820px){.form-row{flex-direction:column}}
+        /* for very small screens stack file-control vertically so choose button wraps below filename */
+        @media (max-width:420px){
+            .file-control{flex-direction:column;align-items:flex-start;gap:8px}
+            .file-control .file-name{max-width:100%;white-space:normal}
+            .actions{flex-direction:column;align-items:stretch;gap:8px}
+            .actions .note{text-align:left}
+        }
+    </style>
+</head>
+<body>
+<div class="card" role="main">
+    <h1>Upload Server Excel Files</h1>
+    <p class="lead">Select the seven server spreadsheets and click <strong>Upload and Process</strong>. Supported formats: .xls, .xlsx</p>
+
+    <form th:action="@{/upload}" method="post" enctype="multipart/form-data" id="uploadForm">
+        <div class="form-row">
+            <div class="file-field">
+                <label class="field-label" for="backupServerVeemInput">Backup Server Veem</label>
+                <div class="file-control">
+                    <span class="file-name" id="backupServerVeemName">No file chosen</span>
+                    <div style="margin-left:auto">
+                        <label class="btn-choose" for="backupServerVeemInput">Choose</label>
+                        <input id="backupServerVeemInput" type="file" name="backupServerVeem" accept=".xls,.xlsx" />
+                    </div>
+                </div>
+                <div class="note">Veem backup server list (Excel)</div>
+                <div class="error" id="backupServerVeemError" aria-live="polite"></div>
+            </div>
+
+            <div class="file-field">
+                <label class="field-label" for="backupServerPPDMInput">Backup Server PPDM</label>
+                <div class="file-control">
+                    <span class="file-name" id="backupServerPPDMName">No file chosen</span>
+                    <div style="margin-left:auto">
+                        <label class="btn-choose" for="backupServerPPDMInput">Choose</label>
+                        <input id="backupServerPPDMInput" type="file" name="backupServerPPDM" accept=".xls,.xlsx" />
+                    </div>
+                </div>
+                <div class="note">PPDM backup server list (Excel)</div>
+                <div class="error" id="backupServerPPDMError" aria-live="polite"></div>
+            </div>
+
+            <div class="file-field">
+                <label class="field-label" for="landSeeperServersInput">Land Seeper Servers</label>
+                <div class="file-control">
+                    <span class="file-name" id="landSeeperServersName">No file chosen</span>
+                    <div style="margin-left:auto">
+                        <label class="btn-choose" for="landSeeperServersInput">Choose</label>
+                        <input id="landSeeperServersInput" type="file" name="landSeeperServers" accept=".xls,.xlsx" />
+                    </div>
+                </div>
+                <div class="note">Land Seeper servers (Excel)</div>
+                <div class="error" id="landSeeperServersError" aria-live="polite"></div>
+            </div>
+
+            <div class="file-field">
+                <label class="field-label" for="vCenterRRMCInput">vCenter RRMC</label>
+                <div class="file-control">
+                    <span class="file-name" id="vCenterRRMCName">No file chosen</span>
+                    <div style="margin-left:auto">
+                        <label class="btn-choose" for="vCenterRRMCInput">Choose</label>
+                        <input id="vCenterRRMCInput" type="file" name="vCenterRRMC" accept=".xls,.xlsx" />
+                    </div>
+                </div>
+                <div class="note">vCenter RRMC export (Excel)</div>
+                <div class="error" id="vCenterRRMCError" aria-live="polite"></div>
+            </div>
+
+            <div class="file-field">
+                <label class="field-label" for="vCenterCHCRRInput">vCenter CHCRR</label>
+                <div class="file-control">
+                    <span class="file-name" id="vCenterCHCRRName">No file chosen</span>
+                    <div style="margin-left:auto">
+                        <label class="btn-choose" for="vCenterCHCRRInput">Choose</label>
+                        <input id="vCenterCHCRRInput" type="file" name="vCenterCHCRR" accept=".xls,.xlsx" />
+                    </div>
+                </div>
+                <div class="note">vCenter CHCRR export (Excel)</div>
+                <div class="error" id="vCenterCHCRRError" aria-live="polite"></div>
+            </div>
+
+            <div class="file-field">
+                <label class="field-label" for="veemExceptionListInput">Veem Exception List</label>
+                <div class="file-control">
+                    <span class="file-name" id="veemExceptionListName">No file chosen</span>
+                    <div style="margin-left:auto">
+                        <label class="btn-choose" for="veemExceptionListInput">Choose</label>
+                        <input id="veemExceptionListInput" type="file" name="veemExceptionList" accept=".xls,.xlsx" />
+                    </div>
+                </div>
+                <div class="note">Veem exception list (Excel)</div>
+                <div class="error" id="veemExceptionListError" aria-live="polite"></div>
+            </div>
+
+            <div class="file-field">
+                <label class="field-label" for="ppdmExceptionListInput">PPDM Exception List</label>
+                <div class="file-control">
+                    <span class="file-name" id="ppdmExceptionListName">No file chosen</span>
+                    <div style="margin-left:auto">
+                        <label class="btn-choose" for="ppdmExceptionListInput">Choose</label>
+                        <input id="ppdmExceptionListInput" type="file" name="ppdmExceptionList" accept=".xls,.xlsx" />
+                    </div>
+                </div>
+                <div class="note">PPDM exception list (Excel)</div>
+                <div class="error" id="ppdmExceptionListError" aria-live="polite"></div>
+            </div>
+        </div>
+
+        <div class="actions">
+            <div class="note">All files are required. Max file size depends on server settings.</div>
+            <button type="submit" id="submitBtn" class="submit-btn" disabled>
+                <span id="submitText">Upload and Process</span>
+                <span id="submitSpinner" style="display:none;margin-left:8px" class="spinner" aria-hidden="true"></span>
+            </button>
+        </div>
+
+        <noscript>
+            <div style="margin-top:12px;color:#b91c1c">JavaScript is disabled — please enable it or use the REST endpoint to upload files.</div>
+        </noscript>
+    </form>
+</div>
+
+<script>
+    // helper
+    function formatSize(bytes){
+        if(bytes < 1024) return bytes + ' B';
+        if(bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+        return (bytes/1024/1024).toFixed(2) + ' MB';
+    }
+
+    (function(){
+        const inputs = [
+            {el: document.getElementById('backupServerVeemInput'), nameEl: document.getElementById('backupServerVeemName'), errEl: document.getElementById('backupServerVeemError')},
+            {el: document.getElementById('backupServerPPDMInput'), nameEl: document.getElementById('backupServerPPDMName'), errEl: document.getElementById('backupServerPPDMError')},
+            {el: document.getElementById('landSeeperServersInput'), nameEl: document.getElementById('landSeeperServersName'), errEl: document.getElementById('landSeeperServersError')},
+            {el: document.getElementById('vCenterRRMCInput'), nameEl: document.getElementById('vCenterRRMCName'), errEl: document.getElementById('vCenterRRMCError')},
+            {el: document.getElementById('vCenterCHCRRInput'), nameEl: document.getElementById('vCenterCHCRRName'), errEl: document.getElementById('vCenterCHCRRError')},
+            {el: document.getElementById('veemExceptionListInput'), nameEl: document.getElementById('veemExceptionListName'), errEl: document.getElementById('veemExceptionListError')},
+            {el: document.getElementById('ppdmExceptionListInput'), nameEl: document.getElementById('ppdmExceptionListName'), errEl: document.getElementById('ppdmExceptionListError')}
+        ];
+
+        const submitBtn = document.getElementById('submitBtn');
+        const submitText = document.getElementById('submitText');
+        const submitSpinner = document.getElementById('submitSpinner');
+        const form = document.getElementById('uploadForm');
+
+        function isValidFile(file){
+            if(!file) return false;
+            const name = (file.name||'').toLowerCase();
+            return name.endsWith('.xls') || name.endsWith('.xlsx');
+        }
+
+        function updateState(){
+            let allOk = true;
+            inputs.forEach(i => {
+                const f = i.el.files[0];
+                i.errEl.textContent = '';
+                if(!f){
+                    i.nameEl.textContent = 'No file chosen';
+                    allOk = false;
+                } else if(!isValidFile(f)){
+                    i.nameEl.textContent = f.name + ' (' + formatSize(f.size) + ')';
+                    i.errEl.textContent = 'Invalid file type. Please select .xls or .xlsx';
+                    allOk = false;
+                } else {
+                    i.nameEl.textContent = f.name + ' (' + formatSize(f.size) + ')';
+                }
+            });
+            submitBtn.disabled = !allOk;
+        }
+
+        inputs.forEach(i => i.el.addEventListener('change', updateState));
+
+        form.addEventListener('submit', function(e){
+            // final client-side guard
+            updateState();
+            if(submitBtn.disabled){
+                e.preventDefault();
+                return;
+            }
+            submitText.textContent = 'Uploading...';
+            submitSpinner.style.display = 'inline-block';
+            submitBtn.disabled = true;
+        });
+
+        // expose update on page load to show any prefilled files
+        document.addEventListener('DOMContentLoaded', updateState);
+    })();
+</script>
+</body>
+</html>
